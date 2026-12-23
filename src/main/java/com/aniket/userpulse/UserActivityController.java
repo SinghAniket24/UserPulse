@@ -33,6 +33,12 @@ public class UserActivityController {
         return "Activity accepted for processing";
     }
 
+    @ExceptionHandler(EventPublishException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public String handleEventPublishException(EventPublishException ex) {
+        return "Event could not be published. Retry with the same eventId.";
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public String handleIllegalArgumentException(IllegalArgumentException ex) {

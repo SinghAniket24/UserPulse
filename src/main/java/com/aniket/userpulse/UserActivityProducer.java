@@ -1,6 +1,9 @@
 
 package com.aniket.userpulse;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +18,14 @@ public class UserActivityProducer {
     }
 
     public void sendEvent(UserActivityEvent event) {
-        kafkaTemplate.send("user-activity", event.userId(), event);
+        try {
+            kafkaTemplate.send("user-activity", event.userId(), event)
+                    .get(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new EventPublishException(e);
+        } catch (ExecutionException | TimeoutException | RuntimeException e) {
+            throw new EventPublishException(e);
+        }
     }
 }
