@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
+import static org.mockito.Mockito.doThrow;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -123,6 +124,24 @@ class UserActivityControllerTests {
         assertNotNull(capturedEvent.eventId());
         assertFalse(capturedEvent.eventId().isBlank());
         assertDoesNotThrow(() -> UUID.fromString(capturedEvent.eventId()));
+    }
+
+    @Test
+    void publishFailureReturns503() throws Exception {
+        doThrow(new EventPublishException(new RuntimeException("Kafka down")))
+                .when(producer).sendEvent(new UserActivityEvent("evt-1", "user-1", "LOGIN_SUCCESS"));
+
+        mockMvc.perform(post("/api/activities")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "eventId": "evt-1",
+                                    "userId": "user-1",
+                                    "eventType": "LOGIN_SUCCESS"
+                                }
+                                """))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(content().string("Event could not be published. Retry with the same eventId."));
     }
 
     @Test
